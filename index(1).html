@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>I Love You - Lily</title>
+<meta name="claude:search" content="A pixel-dot 2D canvas artwork on a starry night sky: the words I love you in 117 languages fly in and land as pink dots that build a top-view lily with six pointed petals, red-tipped stamens and a central pistil; the petals open from the centre.">
+<style>
+  :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body { margin: 0; background: #000; color: #f0d0dc; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 10px; }
+  h1 { font-size: 1rem; font-weight: 600; margin: 6px 0; text-align: center; }
+  canvas { width: 100%; max-width: 520px; height: auto; display: block; background: #000; border-radius: 8px; }
+  #stats { font-family: monospace; font-size: 0.85rem; color: #ffd166; margin: 6px 0; }
+  #stats b { color: #fff; }
+  #code { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 8px; font-size: 0.7rem; max-width: 520px; width: 100%; white-space: pre-wrap; margin: 8px 0 16px; }
+</style>
+</head>
+<body>
+<h1>I love you: 22,000 times in 117 languages</h1>
+<canvas id="c" width="800" height="1000"></canvas>
+<div id="stats">arrived <b id="cnt">0</b> / 22,000 · languages <b>117</b></div>
+<pre id="code">// Top-view lily: 6 petals around one centre (CX, CY)
+//   outer petals at -90, 30, 150 deg   (length 200, width 78)
+//   inner petals at -30, 90, 210 deg   (length 180, width 72)
+// Petal shape: w(u) = Wp * sin(pi * u^0.8)^0.8   (narrow base, pointed tip)
+// Veins: darker dots near the centre line of each petal.
+// Stamens: 6 filaments with red-brown anthers, pistil with yellow tip.
+// Bloom: petals rotate and grow out from the centre.</pre>
+<script>
+const L = [
+"I love you","Te quiero","Je t'aime","Ich liebe dich","Ti amo","Eu te amo","Ik hou van je","Jag älskar dig",
+"Jeg elsker deg","Jeg elsker dig","Minä rakastan sinua","Kocham cię","Miluji tě","Milujem ťa","Szeretlek","Te iubesc",
+"Обичам те","Σ'αγαπώ","Я тебя люблю","Я тебе кохаю","Я цябе люблю","Волим те","Volim te","Ljubim te",
+"Те сакам","Të dua","Seni seviyorum","أحبك","אני אוהב אותך","دوستت دارم","میں تم سے محبت کرتا ہوں",
+"मैं तुमसे प्यार करता हूँ","আমি তোমাকে ভালোবাসি","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ","நான் உன்னை காதலிக்கிறேன்","నిన్ను ప్రేమిస్తున్నాను","मी तुझ्यावर प्रेम करतो","હું તને પ્રેમ કરું છું","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ",
+"ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു","म तिमीलाई माया गर्छु","මම ඔයාට ආදරෙයි","ฉันรักเธอ","ຂ້ອຍຮັກເຈົ້າ","ខ្ញុំស្រលាញ់អ្នក","Tôi yêu bạn","ကျွန်တော် မင်းကို ချစ်တယ်",
+"Saya cintakan awak","Aku cinta kamu","Mahal kita","Aku tresno karo kowe","我爱你","我愛你","愛してる","사랑해",
+"Би чамд хайртай","Мен сені сүйемін","Men seni sevaman","Mən səni sevirəm","მიყვარხარ","Ես քեզ սիրում եմ","Ég elska þig","Is breá liom thú",
+"Rwy'n dy garu di","Tha gaol agam ort","Maite zaitut","T'estimo","Quérote","Inħobbok","Aš tave myliu","Es tevi mīlu",
+"Ma armastan sind","Nakupenda","Mo nifẹ rẹ","Ahụrụ m gị n'anya","Ina son ki","Ngiyakuthanda","Ndiyakuthanda","Ek is lief vir jou",
+"እወድሃለሁ","Waan ku jecelahay","Tiako ianao","E aroha ana ahau ki a koe","Ou te alofa ia te oe","Aloha wau iā ʻoe","Mwen renmen ou","Mi amas vin",
+"Te amo","איך האב דיך ליב","Ez te hez dikim","زه تا سره مینه لرم","مان تو سان پیار ڪریان ٿو","Ман туро дўст медорам","Men seni söýýärin","Мен сени сүйөм",
+"Мин сине яратам","Ke a o rata","Ndinokuda","Ndagukunda","Nalingaka yo","Bëgg naa la","Me dɔ wo","Ndimakukonda",
+"Nkwagala","ኣፍቅረካ","Ani sin jaalladha","Kuv hlub koj","Gihigugma ko ikaw","Abdi bogoh ka anjeun","ང་ཁྱོད་ལ་བརྩེ་བ་ཡོད","مەن سېنى سۆيىمەن",
+"Qanta munaymanmi","Che aguerohory nde","Mi laikim yu","Mi ta stimabo","Ech hunn dech gäer","Ik hâld fan dy"
+];
+
+const W = 800, H = 1000;
+const CX = 400, CY = 360;                 // centre of the lily (top view)
+const UP = -Math.PI / 2;
+const CELL = 4, DOT = 3.4;                // pixel grid
+const snap = v => Math.round(v / CELL) * CELL;
+const D = Math.PI / 180;
+
+const cv = document.getElementById('c');
+const g = cv.getContext('2d');
+
+function layer() {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  return { c, x: c.getContext('2d') };
+}
+function dot(ctx, x, y, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x - DOT / 2, y - DOT / 2, DOT, DOT);
+}
+
+// night sky (once)
+const skyL = layer();
+const sg = skyL.x.createLinearGradient(0, 0, 0, H);
+sg.addColorStop(0, '#050a1f');
+sg.addColorStop(1, '#0c1030');
+skyL.x.fillStyle = sg;
+skyL.x.fillRect(0, 0, W, H);
+
+// soft pink glow behind the flower (once)
+const glowL = layer();
+const gg = glowL.x.createRadialGradient(CX, CY, 20, CX, CY, 330);
+gg.addColorStop(0, 'rgba(255,70,150,0.45)');
+gg.addColorStop(1, 'rgba(0,0,0,0)');
+glowL.x.fillStyle = gg;
+glowL.x.fillRect(0, 0, W, H);
+
+const stars = Array.from({ length: 170 }, () => ({
+  x: Math.random() * W, y: Math.random() * H * 0.9, r: 1 + Math.random() * 2, ph: Math.random() * 6.28
+}));
+
+// ---------- lily petals ----------
+// 6 petals: 3 outer, 3 inner, interleaved
+const PETALS = [
+  { a: -90 * D, len: 200, wid: 78 },
+  { a: -30 * D, len: 180, wid: 72 },
+  { a:  30 * D, len: 200, wid: 78 },
+  { a:  90 * D, len: 180, wid: 72 },
+  { a: 150 * D, len: 200, wid: 78 },
+  { a: 210 * D, len: 180, wid: 72 }
+];
+const petalL = PETALS.map(() => layer());          // one layer per petal (for bloom)
+
+const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a <= -Math.PI) a += 2 * Math.PI; return a; };
+const petalTheta = (k, b) => (1 - b) * wrap(UP - PETALS[k].a);
+const petalScale = b => 0.55 + 0.45 * b;
+function xf(k, b, x, y) {
+  const th = petalTheta(k, b), s = petalScale(b);
+  const dx = x - CX, dy = y - CY;
+  const c = Math.cos(th), sn = Math.sin(th);
+  return [CX + s * (dx * c - dy * sn), CY + s * (dx * sn + dy * c)];
+}
+
+// ---------- stem and leaves ----------
+const sx = t => 400 + 30 * Math.sin(t * Math.PI * 1.2);
+const sy = t => 560 + t * 390;
+const stemL = layer();
+const stem = [];
+for (let n = 0; n < 5000; n++) {
+  const t = Math.random();
+  const x = snap(sx(t) + (Math.random() * 2 - 1) * 5), y = snap(sy(t) + (Math.random() * 2 - 1) * 5);
+  stem.push({ kind: 0, x, y, tx: x, ty: y,
+    c: `hsl(${128 + Math.random() * 18}, 90%, ${48 + Math.random() * 22}%)` });
+}
+
+const leafT = [0.25, 0.4, 0.55, 0.7, 0.85, 0.95];
+const leafs = [];
+const leafPts = [];
+leafT.forEach((t, i) => {
+  const lay = layer();
+  const ox = sx(t), oy = sy(t), ang = i % 2 === 0 ? Math.PI + 0.6 : -0.6;
+  leafs.push({ c: lay.c, x: lay.x, ox, oy, ph: i * 1.1 });
+  const dx = Math.cos(ang), dy = Math.sin(ang), px = -dy, py = dx;
+  for (let n = 0; n < 900; n++) {
+    const u = Math.random();
+    const v = (Math.random() * 2 - 1) * Math.sin(Math.PI * u);
+    const x = snap(ox + dx * u * 115 + px * v * 24), y = snap(oy + dy * u * 115 + py * v * 24);
+    leafPts.push({ kind: 2, li: i, x, y, tx: x, ty: y,
+      c: `hsl(${Math.random() < 0.5 ? 0 : 352}, 95%, ${52 + Math.random() * 18}%)` });
+  }
+});
+
+// ---------- lily head: sample each petal's shape ----------
+const head = [];
+PETALS.forEach((P, k) => {
+  const ca = Math.cos(P.a), sa = Math.sin(P.a);
+  const px = -sa, py = ca;                          // perpendicular direction
+  for (let n = 0; n < 1900; n++) {
+    const u = Math.random();
+    const v = Math.random() * 2 - 1;
+    const w = P.wid * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.8);
+    if (u < 0.04) continue;                         // leave room for stamens
+    const x0 = CX + ca * u * P.len + px * v * w;
+    const y0 = CY + sa * u * P.len + py * v * w;
+    const x = snap(x0), y = snap(y0);
+    // colour: deeper pink on the vein line and at the base, paler towards the tip
+    const vein = Math.abs(v) < 0.08;
+    let color;
+    if (vein) color = `hsl(328, 85%, ${48 + Math.random() * 6}%)`;
+    else if (u < 0.22) color = `hsl(336, 85%, ${58 + Math.random() * 8}%)`;
+    else color = `hsl(340, 80%, ${70 + (1 - u) * 12 + Math.random() * 6}%)`;
+    const [tx, ty] = xf(k, 0, x, y);
+    head.push({ kind: 1, k, x, y, tx: snap(tx), ty: snap(ty), c: color });
+  }
+});
+
+// ---------- timing and flight ----------
+const all = [...stem, ...leafPts, ...head];
+const N = all.length;
+all.forEach((p, i) => {
+  p.text = L[i % L.length];
+  p.delay = Math.floor(i / 25);
+  p.dur = 45 + Math.floor(Math.random() * 12);
+  const side = Math.floor(Math.random() * 4);
+  if (side === 0) { p.sx = Math.random() * W; p.sy = -80; }
+  else if (side === 1) { p.sx = W + 80; p.sy = Math.random() * H; }
+  else if (side === 2) { p.sx = Math.random() * W; p.sy = H + 80; }
+  else { p.sx = -80; p.sy = Math.random() * H; }
+  p.mx = (p.sx + p.tx) / 2 + (Math.random() - 0.5) * 260;
+  p.my = (p.sy + p.ty) / 2 + (Math.random() - 0.5) * 260;
+});
+
+// ---------- drawing ----------
+const ease = p => 1 - Math.pow(1 - p, 3);
+function drawPetal(k, b, t) {
+  const flutter = Math.sin(t * 1.1 + k * 1.7) * 0.015 * b;
+  const s = petalScale(b);
+  g.save();
+  g.translate(CX, CY);
+  g.rotate(petalTheta(k, b) + flutter);
+  g.scale(s, s);
+  g.translate(-CX, -CY);
+  g.drawImage(petalL[k].c, 0, 0);
+  g.restore();
+}
+function drawLeaf(lf, t) {
+  g.save();
+  g.translate(lf.ox, lf.oy);
+  g.rotate(Math.sin(t * 1.4 + lf.ph) * 0.05);
+  g.translate(-lf.ox, -lf.oy);
+  g.drawImage(lf.c, 0, 0);
+  g.restore();
+}
+// stamens and pistil in the centre; they grow with the bloom
+const STAMENS = Array.from({ length: 6 }, (_, i) => ({ a: (i * 60 + 15) * D, len: 62 + (i % 2) * 12 }));
+function drawCentre(b) {
+  const grow = 0.4 + 0.6 * b;
+  g.lineCap = 'round';
+  for (const s of STAMENS) {
+    const ex = CX + Math.cos(s.a) * s.len * grow, ey = CY + Math.sin(s.a) * s.len * grow;
+    g.strokeStyle = 'rgba(255,225,215,0.9)';
+    g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(CX, CY); g.lineTo(ex, ey); g.stroke();
+    g.fillStyle = 'hsl(15, 80%, 38%)';               // red-brown anther
+    g.beginPath(); g.ellipse(ex, ey, 5, 3.5, s.a, 0, Math.PI * 2); g.fill();
+  }
+  // pistil with yellow stigma
+  const px2 = CX + Math.cos(-0.9) * 78 * grow, py2 = CY + Math.sin(-0.9) * 78 * grow;
+  g.strokeStyle = 'rgba(255,240,220,0.95)';
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(CX, CY); g.lineTo(px2, py2); g.stroke();
+  g.fillStyle = 'hsl(55, 95%, 70%)';
+  g.beginPath(); g.arc(px2, py2, 4.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'hsl(90, 70%, 55%)';                  // small green centre
+  g.beginPath(); g.arc(CX, CY, 6, 0, Math.PI * 2); g.fill();
+}
+
+const BLOOM_FRAMES = 150;
+const cntEl = document.getElementById('cnt');
+let frame = 0, next = 0, arrived = 0, bloomStart = -1, t0 = -1;
+const active = [];
+
+function tick(now) {
+  if (t0 < 0) t0 = now;
+  const t = (now - t0) / 1000;
+  frame++;
+  if (bloomStart >= 0 && frame % 2 === 1) { requestAnimationFrame(tick); return; }   // ~30 fps after bloom
+
+  while (next < N && all[next].delay <= frame) { active.push(all[next]); next++; }
+
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.drawImage(skyL.c, 0, 0);
+
+  g.fillStyle = '#ffffff';
+  for (const s of stars) {
+    g.globalAlpha = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t * 1.6 + s.ph));
+    g.fillRect(s.x, s.y, s.r, s.r);
+  }
+  g.globalAlpha = 1;
+  g.drawImage(glowL.c, 0, 0);
+
+  const b = bloomStart < 0 ? 0 : ease(Math.min(1, (frame - bloomStart) / BLOOM_FRAMES));
+  const sway = Math.sin(t * 0.7) * 0.012 + Math.sin(t * 1.9) * 0.004;
+
+  g.save();
+  g.translate(400, 950);
+  g.rotate(sway);
+  g.translate(-400, -950);
+  g.drawImage(stemL.c, 0, 0);
+  for (const lf of leafs) drawLeaf(lf, t);
+  for (let k = 0; k < PETALS.length; k++) drawPetal(k, b, t);
+  drawCentre(b);
+  g.restore();
+
+  g.font = 'bold 13px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (let i = active.length - 1; i >= 0; i--) {
+    const p = active[i];
+    const f = (frame - p.delay) / p.dur;
+    if (f >= 1) {
+      if (p.kind === 1) dot(petalL[p.k].x, p.x, p.y, p.c);
+      else if (p.kind === 2) dot(leafs[p.li].x, p.x, p.y, p.c);
+      else dot(stemL.x, p.tx, p.ty, p.c);
+      active.splice(i, 1);
+      arrived++;
+      continue;
+    }
+    const e = ease(f);
+    const a = (1 - e) * (1 - e), bb = 2 * (1 - e) * e, c = e * e;
+    const x = a * p.sx + bb * p.mx + c * p.tx;
+    const y = a * p.sy + bb * p.my + c * p.ty;
+    g.globalAlpha = Math.min(1, f * 3);
+    g.fillStyle = p.c;
+    g.fillText(p.text, x, y);
+  }
+  g.globalAlpha = 1;
+
+  for (const s of stars.slice(0, 25)) {
+    const y = ((s.y - t * 14) % H + H) % H;
+    g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + s.ph);
+    g.fillStyle = '#ffd166';
+    g.fillRect(s.x, y, 2, 2);
+  }
+  g.globalAlpha = 1;
+
+  cntEl.textContent = arrived.toLocaleString();
+  if (arrived === N && bloomStart < 0) bloomStart = frame;
+
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
